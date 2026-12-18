@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Velsegc · Técnicos</title>
+<meta name="claude:search" content="App móvil para técnicos de una empresa de seguridad: cada técnico entra con su PIN, ve sus instalaciones y servicios asignados, toma fotos, recoge la firma del cliente y genera un acta en PDF. Diseño oscuro con rojo de marca. Vista de prueba con datos de ejemplo.">
+<meta name="theme-color" content="#0E0F12">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+<style>
+  :root{
+    --bg:#0E0F12; --panel:#17181C; --panel2:#202127; --line:#2B2C31;
+    --text:#F4F2EF; --muted:#A9AAB0; --red:#C41A1F; --red2:#EF4A4E;
+    --ok:#2E9E57; --warn:#D98A1E;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Poppins',Arial,sans-serif;font-size:16px;-webkit-tap-highlight-color:transparent}
+  .app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:40px}
+  .pantalla{display:none}
+  .pantalla.activa{display:block}
+
+  header.barra{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:4px solid var(--red);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .marca{font-weight:800;letter-spacing:4px;font-size:18px}
+  .sub{font-size:13px;color:var(--muted)}
+  .btn-texto{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;padding:6px 0;cursor:pointer}
+
+  .contenido{padding:18px}
+  h1{font-size:26px;line-height:1.2;margin:8px 0 6px;font-weight:800}
+  h2{font-size:14px;letter-spacing:2px;color:var(--red2);margin:26px 0 10px;font-weight:700;text-transform:uppercase}
+  p{margin:0 0 10px;color:var(--muted);line-height:1.5}
+
+  label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+  input,select,textarea{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--text);font:inherit;font-size:16px;padding:13px 14px;border-radius:10px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--red2)}
+  textarea{min-height:96px;resize:vertical}
+
+  .btn{display:block;width:100%;border:0;border-radius:999px;padding:15px 18px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;text-align:center;text-decoration:none}
+  .btn-primario{background:var(--red);color:var(--text)}
+  .btn-sec{background:var(--panel2);color:var(--text)}
+  .btn-ok{background:var(--ok);color:#fff}
+  .btn:disabled{opacity:.5}
+  .fila-btn{display:flex;gap:10px;margin-top:12px}
+  .fila-btn .btn{flex:1}
+
+  .tarjeta{background:var(--panel);border-radius:14px;padding:16px;margin-bottom:14px;border-left:5px solid var(--line);cursor:pointer}
+  .tarjeta.urgente{border-left-color:var(--red)}
+  .tarjeta.alta{border-left-color:var(--warn)}
+  .tarjeta h3{margin:8px 0 4px;font-size:18px;line-height:1.3}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--panel2);color:var(--text)}
+  .chip.inst{background:#1E3A5F;color:#CFE3FF}
+  .chip.serv{background:#3A2A12;color:#FFDDB0}
+  .chip.urg{background:var(--red);color:#fff}
+  .chip.alt{background:#5A3A0A;color:#FFD9A0}
+  .chip.vencido{background:#4A1214;color:#FFB4B6}
+  .chip.porvencer{background:#4A3A10;color:#FFE3A0}
+  .dato{font-size:14px;color:var(--muted);margin-top:2px}
+
+  .resumen{display:flex;gap:10px;margin:6px 0 18px}
+  .resumen div{flex:1;background:var(--panel);border-radius:12px;padding:12px;text-align:center}
+  .resumen b{display:block;font-size:26px}
+  .resumen span{font-size:12px;color:var(--muted)}
+
+  .vacio{text-align:center;padding:40px 10px;color:var(--muted)}
+
+  .info{background:var(--panel);border-radius:14px;padding:16px}
+  .info .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:10px}
+  .info .v{font-size:16px;white-space:pre-line}
+  .acciones-rapidas{display:flex;gap:10px;margin-top:14px}
+  .acciones-rapidas a{flex:1;text-align:center;background:var(--panel2);color:var(--text);text-decoration:none;padding:11px;border-radius:10px;font-size:14px;font-weight:600}
+
+  .opciones{display:flex;gap:10px}
+  .opciones label{flex:1;margin:0;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--text);font-weight:600;cursor:pointer}
+  .opciones input{display:none}
+  .opciones input:checked + span{color:var(--red2)}
+  .opciones label.sel{border-color:var(--red2)}
+
+  .fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .foto{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--panel)}
+  .foto img{width:100%;height:100%;object-fit:cover}
+  .foto button{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.7);color:#fff;border:0;border-radius:999px;width:28px;height:28px;font-size:16px;cursor:pointer}
+  .agregar-foto{display:flex;align-items:center;justify-content:center;flex-direction:column;border:2px dashed var(--line);border-radius:10px;aspect-ratio:1;color:var(--muted);font-size:13px;cursor:pointer;text-align:center}
+  .agregar-foto b{font-size:30px;color:var(--text);line-height:1}
+
+  .firma-caja{background:#F4F2EF;border-radius:12px;position:relative;touch-action:none}
+  #firma{width:100%;height:190px;display:block;border-radius:12px}
+  .firma-linea{position:absolute;left:20px;right:20px;bottom:40px;border-bottom:1px solid #B9BABF;pointer-events:none}
+  .firma-hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#8A8B92;font-size:13px;pointer-events:none}
+
+  details.grupo{background:var(--panel);border-radius:12px;margin-bottom:8px;overflow:hidden}
+  details.grupo summary{padding:13px 14px;font-weight:700;font-size:14px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  details.grupo summary::-webkit-details-marker{display:none}
+  details.grupo summary .n{background:var(--red);color:#fff;border-radius:999px;font-size:12px;padding:2px 9px}
+  details.grupo summary .n.cero{background:var(--panel2);color:var(--muted)}
+  .eqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;border-top:1px solid var(--line)}
+  .eqrow .nom{font-size:13px;line-height:1.3;flex:1}
+  .eqrow.sub .nom{padding-left:14px;color:var(--muted)}
+  .tit-op{font-size:13px;font-weight:600;padding:8px 14px 0;border-top:1px solid var(--line)}
+  .step{display:flex;align-items:center;gap:4px;flex:none}
+  .step button{width:34px;height:34px;border-radius:9px;border:0;background:var(--panel2);color:var(--text);font-size:18px;cursor:pointer}
+  .step input{width:52px;text-align:center;padding:7px 4px}
+  .eqrow input.txt{width:150px;padding:8px}
+  .fila-tabla{background:var(--panel);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:grid;gap:8px}
+  .fila-tabla.zona{grid-template-columns:2fr 1fr 1fr 1fr}
+  .fila-tabla.enc{grid-template-columns:1fr 1fr}
+  .fila-tabla input{padding:9px 10px;font-size:15px}
+  .fila-tabla .quitar{grid-column:1/-1;text-align:right}
+  .ref{background:var(--panel2);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted);white-space:pre-line;margin-bottom:10px}
+  .kit{background:#2A1416;border:1px solid #5A2226;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+  .kit-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .kit h3{margin:0;font-size:15px}
+  .kit ul{margin:10px 0 4px;padding-left:20px;color:var(--muted);font-size:13px;line-height:1.6}
+  .switch{position:relative;width:50px;height:30px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .switch span{position:absolute;inset:0;background:var(--panel2);border-radius:999px;transition:.2s}
+  .switch span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .switch input:checked + span{background:var(--red)}
+  .switch input:checked + span:before{transform:translateX(20px)}
+  .chips-sel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chips-sel button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .chips-sel button.sel{background:var(--red);border-color:var(--red)}
+  .chips-sel .lbl{width:100%;font-size:12px;color:var(--muted);margin-top:4px}
+  .disp{background:var(--panel);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .disp .t{font-weight:600;font-size:15px}.disp .s{font-size:12px;color:var(--muted)}
+  .disp input.otro{flex:1;padding:9px 10px;font-size:15px}
+  .aviso{background:#3A1416;color:#FFD0D2;border-radius:10px;padding:12px 14px;font-size:14px;margin-top:14px;display:none}
+  .aviso.ver{display:block}
+  .demo{background:#3A2A12;color:#FFDDB0;font-size:13px;text-align:center;padding:8px;display:none}
+
+  .cargando{position:fixed;inset:0;background:rgba(14,15,18,.85);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:20;text-align:center;padding:30px}
+  .cargando.ver{display:flex}
+  .spinner{width:46px;height:46px;border:5px solid var(--panel2);border-top-color:var(--red);border-radius:50%;animation:gira 0.9s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+
+  .exito{text-align:center;padding-top:20px}
+  .check{width:84px;height:84px;border-radius:50%;background:var(--ok);margin:10px auto 16px;display:flex;align-items:center;justify-content:center}
+  .exito .btn{margin-top:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="demo" id="demo">Vista de prueba con datos de ejemplo. Nada se guarda ni se envía.</div>
+
+  <!-- INGRESO -->
+  <section class="pantalla activa" id="p-login">
+    <header class="barra"><div><div class="marca">VELSEGC</div><div class="sub">App de técnicos</div></div></header>
+    <div class="contenido">
+      <h1>Bienvenido</h1>
+      <p>Entra con tu nombre y tu PIN para ver las instalaciones y pendientes que te asignó la Central.</p>
+      <label for="l-nombre">Técnico</label>
+      <select id="l-nombre"><option value="">Cargando…</option></select>
+      <label for="l-pin">PIN</label>
+      <input id="l-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+      <div class="aviso" id="l-error"></div>
+      <div style="margin-top:22px"><button class="btn btn-primario" id="l-entrar">Entrar</button></div>
+    </div>
+  </section>
+
+  <!-- LISTA -->
+  <section class="pantalla" id="p-lista">
+    <header class="barra">
+      <div><div class="marca">VELSEGC</div><div class="sub" id="lista-nombre"></div></div>
+      <div style="display:flex;gap:16px"><button class="btn-texto" id="b-actualizar">Actualizar</button><button class="btn-texto" id="b-salir">Salir</button></div>
+    </header>
+    <div class="contenido">
+      <div class="resumen">
+        <div><b id="r-inst">0</b><span>Instalaciones</span></div>
+        <div><b id="r-serv">0</b><span>Servicios</span></div>
+        <div><b id="r-urg">0</b><span>Urgentes</span></div>
+      </div>
+      <div id="lista"></div>
+    </div>
+  </section>
+
+  <!-- DETALLE Y CIERRE -->
+  <section class="pantalla" id="p-detalle">
+    <header class="barra">
+      <button class="btn-texto" id="b-volver">← Mis pendientes</button>
+      <div class="sub" id="d-id"></div>
+    </header>
+    <div class="contenido">
+      <div class="chips" id="d-chips"></div>
+      <h1 id="d-cliente"></h1>
+      <div class="info" id="d-info"></div>
+      <div class="acciones-rapidas" id="d-acciones"></div>
+
+      <div id="d-iniciar-caja" style="margin-top:18px">
+        <button class="btn btn-sec" id="b-iniciar">Voy en camino / Empezar</button>
+      </div>
+
+      <h2>Cierre de la visita</h2>
+      <label>Resultado</label>
+      <div class="opciones" id="f-resultado">
+        <label class="sel"><input type="radio" name="resultado" value="Habilitado" checked><span>Terminado</span></label>
+        <label><input type="radio" name="resultado" value="Queda pendiente"><span>Queda pendiente</span></label>
+      </div>
+
+      <h2>Datos del acta</h2>
+      <label for="a-cedula">Cédula o NIT del cliente</label>
+      <input id="a-cedula" inputmode="numeric" placeholder="Cédula o NIT">
+      <label for="a-estab">Establecimiento</label>
+      <input id="a-estab" placeholder="Nombre del establecimiento">
+      <label for="a-abonado">Código / abonado</label>
+      <input id="a-abonado" placeholder="Si ya lo tiene">
+      <label>Modalidad</label>
+      <div class="opciones" id="a-modalidad">
+        <label><input type="radio" name="modalidad" value="Alquiler"><span>Alquiler</span></label>
+        <label><input type="radio" name="modalidad" value="Compra"><span>Compra</span></label>
+      </div>
+
+      <h2>Equipos entregados</h2>
+      <div class="ref" id="eq-ref" style="display:none"></div>
+
+      <div class="kit">
+        <div class="kit-top">
+          <h3>Kit básico incluido</h3>
+          <label class="switch" aria-label="Se instaló el kit básico"><input type="checkbox" id="kit-on"><span></span></label>
+        </div>
+        <div class="chips-sel" id="kit-tipo"></div>
+        <ul id="kit-items"></ul>
+        <div class="chips-sel" id="kit-panel"></div>
+      </div>
+
+      <p style="margin-top:6px"><b style="color:#F4F2EF">Dispositivos adicionales</b></p>
+      <div id="adicionales"></div>
+      <button class="btn-texto" id="b-otro" type="button">+ Agregar otro dispositivo</button>
+
+      <details class="grupo" id="eq-mas" style="margin-top:14px"><summary><span>Otros equipos del formato (si instalaste algo más)</span><span class="n cero" id="eqn-total">0</span></summary>
+        <div id="eq-lista" style="padding:0 0 6px"></div>
+      </details>
+
+      <h2>Zonas de la alarma</h2>
+      <div id="zonas"></div>
+      <button class="btn btn-sec" id="b-zona" type="button">+ Agregar zona</button>
+
+      <h2>Encargados</h2>
+      <div id="encargados"></div>
+      <button class="btn btn-sec" id="b-encargado" type="button">+ Agregar encargado</button>
+
+      <label for="f-trabajo" id="f-trabajo-label">Trabajo realizado</label>
+      <textarea id="f-trabajo" placeholder="Qué hiciste en la visita"></textarea>
+
+      <label for="f-obs">Observaciones (opcional)</label>
+      <textarea id="f-obs" placeholder="Recomendaciones, algo que quedó por revisar…" style="min-height:70px"></textarea>
+
+      <h2>Fotos</h2>
+      <p>Mínimo 1 foto de lo que hiciste. Máximo 6.</p>
+      <div class="fotos" id="f-fotos"></div>
+      <input type="file" id="f-foto-input" accept="image/*" capture="environment" style="display:none">
+
+      <h2>Quién recibe</h2>
+      <label for="f-recibe">Nombre de quien recibe</label>
+      <input id="f-recibe" placeholder="Nombre completo">
+      <label for="f-doc">Cédula de quien recibe (opcional)</label>
+      <input id="f-doc" inputmode="numeric" placeholder="Cédula">
+      <label for="f-tel">Teléfono de quien recibe</label>
+      <input id="f-tel" inputmode="tel" placeholder="Celular">
+      <label for="f-correo">Correo del cliente (para enviarle el acta)</label>
+      <input id="f-correo" type="email" inputmode="email" placeholder="cliente@correo.com">
+
+      <label>Firma del cliente</label>
+      <div class="firma-caja">
+        <canvas id="firma"></canvas>
+        <div class="firma-linea"></div>
+        <div class="firma-hint" id="firma-hint">Firme aquí con el dedo</div>
+      </div>
+      <div style="text-align:right"><button class="btn-texto" id="b-borrar-firma">Borrar firma</button></div>
+
+      <div class="aviso" id="f-error"></div>
+      <div style="margin-top:20px"><button class="btn btn-primario" id="b-cerrar">Guardar y enviar acta</button></div>
+    </div>
+  </section>
+
+  <!-- RESULTADO -->
+  <section class="pantalla" id="p-exito">
+    <header class="barra"><div><div class="marca">VELSEGC</div><div class="sub">Acta generada</div></div></header>
+    <div class="contenido exito">
+      <div class="check"><svg width="44" height="44" viewBox="0 0 26 26" aria-label="Listo"><path d="M6 13.5l4.5 4.5 9.5-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h1 id="e-titulo">Acta lista</h1>
+      <p id="e-texto"></p>
+      <a class="btn btn-sec" id="e-pdf" target="_blank" rel="noopener">Ver o descargar el PDF</a>
+      <a class="btn btn-ok" id="e-wa" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+      <button class="btn btn-primario" id="e-volver">Volver a mis pendientes</button>
+    </div>
+  </section>
+</div>
+
+<div class="cargando" id="cargando"><div class="spinner"></div><div id="cargando-texto" style="white-space:pre-line">Cargando…</div></div>
+
+<script>
+/* ============================================================
+   Conexión con Apps Script (o modo de prueba si se abre aparte)
+   ============================================================ */
+// Dirección de la aplicación web de Apps Script (termina en /exec)
+const API_URL = 'https://script.google.com/macros/s/AKfycbyo8q9xyJiiiYJEKA09cKk3dFlVF-zgG7cuPWchV-e8YYWBgHpFaqpDdUwt0qlTrgsPtQ/exec';
+const EN_APPS_SCRIPT = typeof google !== 'undefined' && google.script && google.script.run;
+// Fuera de GitHub Pages o de un dominio de Velsegc (por ejemplo la vista previa), la app usa datos de ejemplo
+const MODO_DEMO = !EN_APPS_SCRIPT && (!API_URL || /[?&]demo/.test(location.search) ||
+  !(/github\.io$/.test(location.hostname) || /velsegc/i.test(location.hostname)));
+
+const DEMO = (function(){
+  const datos = [
+    {id:'P-0031', tipo:'Instalación', prioridad:'Normal', estado:'Asignado', semaforo:'EN TIEMPO', cliente:'Panadería La Espiga (ejemplo)', abonado:'', direccion:'Cra 9 # 5-20, Centro', telefono:'3001234567', correo:'cliente@ejemplo.com', novedad:'Instalación nueva · Asesor: Angie', fechaProgramada:'15/12/2026', zona:'Centro', disponibilidad:'Mañana', equipos:'3 × Sensor magnético\n1 × Sensor de movimiento\n1 × Cámara\n1 × Botón de pánico', solucion:''},
+    {id:'P-0028', tipo:'Servicio técnico', prioridad:'Urgente', estado:'Asignado', semaforo:'POR VENCER', cliente:'Droguería San Rafael (ejemplo)', abonado:'1045', direccion:'Calle 5 # 10-33', telefono:'3109876543', correo:'', novedad:'El sensor de la puerta trasera no reporta a la Central', fechaProgramada:'', zona:'Norte', disponibilidad:'Todo el día', equipos:'', solucion:''},
+    {id:'P-0025', tipo:'Servicio técnico', prioridad:'Alta', estado:'En proceso', semaforo:'EN TIEMPO', cliente:'Casa familia Ramírez (ejemplo)', abonado:'0877', direccion:'Conjunto Los Robles, casa 12', telefono:'3205551234', correo:'', novedad:'Cámara del garaje sin imagen en la app', fechaProgramada:'14/12/2026', zona:'Sur', disponibilidad:'Tarde', equipos:'', solucion:''}
+  ];
+  const espera = (v, ms) => new Promise(r => setTimeout(() => r(v), ms || 400));
+  return {
+    tec_listaTecnicos: () => espera(['Yuri', 'Sebastián']),
+    tec_login: (n, pin) => pin ? espera({token:'demo', nombre:n, pendientes:datos.slice()}) : Promise.reject(new Error('Escribe cualquier PIN para la prueba.')),
+    tec_misPendientes: () => espera(datos.slice()),
+    tec_iniciar: (t, id) => { const p = datos.find(x => x.id === id); if (p) p.estado = 'En proceso'; return espera(true); },
+    tec_cerrar: (t, d) => {
+      const p = datos.find(x => x.id === d.id);
+      const i = datos.indexOf(p); if (d.resultado === 'Habilitado') datos.splice(i, 1);
+      return espera({url:'#', enviado: !!d.correo, correo:d.correo, errorCorreo:'', telefono:p.telefono, cliente:p.cliente, id:p.id, esInstalacion:/^instal/i.test(p.tipo), resultado:d.resultado}, 1500);
+    }
+  };
+})();
+
+function api(fn, ...args){
+  if (MODO_DEMO) return DEMO[fn](...args);
+  if (EN_APPS_SCRIPT) {
+    return new Promise((ok, mal) => {
+      google.script.run.withSuccessHandler(ok).withFailureHandler(mal)[fn](...args);
+    });
+  }
+  // Publicada fuera de Google: se habla con Apps Script como texto (sin cuentas de Google de por medio)
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: fn, args: args })
+  })
+  .then(r => r.json())
+  .then(r => { if (!r.ok) throw new Error(r.error || 'Error'); return r.data; })
+  .catch(e => { throw new Error(/Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'Sin conexión con el servidor. Revisa el internet e intenta de nuevo.' : e.message); });
+}
+
+/* ============================================================
+   Estado y utilidades
+   ============================================================ */
+/* Lista de equipos del formato F-TEC-04-V5 (columna A = izquierda, B = derecha) */
+const CATALOGO = [
+  {col:'A', grupo:'ALARMAS CABLEADAS', items:[
+    {n:'PANEL', op:['8 ZONAS','10 ZONAS','16 ZONAS','32 ZONAS']}, {n:'TECLADO'}, {n:'SIRENA CONICA 6-12V/30W'},
+    {n:'CONTACTO MAGNETICO LIVIANO'}, {n:'CONTACTO MAGNETICO PESADO'}, {n:'DETECTOR DIGIGARD 75'}, {n:'SENSOR DE HUMO'},
+    {n:'DETECTOR DE MOVIMIENTO NV500'}, {n:'DETECTOR DE MOVIMIENTO QUIP 300'}, {n:'BOTON DE PANICO', op:['INALAMBRICO','FIJO']},
+    {n:'CAJA METALICA'}, {n:'ROMPIMIENTO DE VIDRIO'}, {n:'BATERIA 12.4'}, {n:'TRANSFORMADOR', op:['16V']},
+    {n:'LLAVE DE PATRULLA/MAGNETICO BLANCO'}, {n:'MODULO COMUNICADOR', op:['GPRS','DX']}, {n:'SIM CARD NUMERO', txt:true},
+    {n:'TECLADO ADICIONAL'}, {n:'MODULOS EXPANSORES'}, {n:'MODULO IP'}]},
+  {col:'A', grupo:'PUERTAS Y/O MOTORES', items:[{n:'TARJETAS DE MOTORES/BRAZOS'}, {n:'MOTORES'}, {n:'CREMALLERAS'}]},
+  {col:'A', grupo:'SUMINISTROS', items:[
+    {n:'CANALETA', op:['32X12','13X8','20X12']}, {n:'TOMAS AEREOS'}, {n:'CAJAS DEXON 10*10'}, {n:'CAJAS DEXON 20*20'},
+    {n:'CONVERTIDOR /EXPANSOR'}, {n:'CLAVIJAS'}, {n:'REGLETA POR 4'}]},
+  {col:'A', grupo:'CAMARAS', items:[
+    {n:'CAMARAS DOMO'}, {n:'CAMARAS BULET'}, {n:'CAMARA ROBOTICA'}, {n:'CAMARA IP F/DETECT'}, {n:'VIDEO BALUM'},
+    {n:'GRABADOR', op:['DVR','XVR','NVR']}, {n:'DISCO DURO'}, {n:'FUENTES'}]},
+  {col:'B', grupo:'ALARMAS INTELBRAS', items:[
+    {n:'PANEL INTELBRAS', op:['HIBRIDA','2018','SMART']}, {n:'SIRENA INTELBRAS'}, {n:'TECLADO INTELBRAS'},
+    {n:'SENSOR INHALAMBRICO INTELBRAS'}, {n:'SENSOR CABLEADO INTELBRAS'}, {n:'MAGNETICO INALAMBRICO INTELBRAS'},
+    {n:'BOTON DE PANICO INTELBRAS'}, {n:'COMUNICADOR GPRS INTELBRAS'}, {n:'BATERIA 12.7'}, {n:'ROMPEVIDRIO'},
+    {n:'FOTOCELDAS'}, {n:'TRASMISOR UNIVERSAL'}, {n:'SIM CARD Y NUMERO', txt:true}]},
+  {col:'B', grupo:'ESPECIFICOS', items:[
+    {n:'LECTOR DE PROXIMIDAD MULTIFORMATO'}, {n:'SISTEMA BIOMETRICO DE HUELLA DACTILAR'}, {n:'TARJETAS DE PROXIMIDAD'},
+    {n:'VIDEO PORTEROS'}, {n:'ELECTROIMANES'}, {n:'SOPORTES'}, {n:'BRAZO HIDRAULICO'}]},
+  {col:'B', grupo:'CABLES', items:[
+    {n:'CABLE DUPLEX GUAJIRO'}, {n:'CABLE DUPLEX ENCAUCHETADO'}, {n:'CABLE UTP CATEGORIA 5E INTERIOR BLANCO'},
+    {n:'CABLE UTP CATEGORIA 5E EXTERIOR NEGRO'}, {n:'CABLE UTP CATEGORIA 6 INTERIOR BLANCO'},
+    {n:'CABLE UTP CATEGORIA 6 EXTERIOR NEGRO'}, {n:'PLUG RJ 45'}]},
+  {col:'B', grupo:'OTROS SUMINISTROS', items:[
+    {n:'CHAZOS DE EXPANSIÓN'}, {n:'UNION PVC'}, {n:'GRAPAS', op:['GALVANIZADA','PLASTICA']}, {n:'TUBO PVC'},
+    {n:'TUBO EMT'}, {n:'CURVAS PVC'}, {n:'EMT', op:['CURVAS EMT','UNION EMT']}]}
+];
+
+/* Kit básico y dispositivos adicionales (como en la app comercial) → líneas del acta */
+const PANELES = { cableado:['8 ZONAS','10 ZONAS','16 ZONAS','32 ZONAS'], intelbras:['HIBRIDA','2018','SMART'] };
+// Cada kit: [línea del acta, cantidad, cómo se ve en la app]. El panel se suma aparte.
+const KIT = {
+  cableado: [['CAJA METALICA',1,'Caja metálica'], ['BATERIA 12.4',2,'Batería seca de 12V (x2)'], ['SIRENA CONICA 6-12V/30W',1,'Sirena de 15 Watts'],
+             ['TRANSFORMADOR',1,'Transformador de corriente 16V','16V'], ['MODULO COMUNICADOR',1,'Módulo comunicador DX','DX']],
+  intelbras: [['TECLADO INTELBRAS',1,'Teclado Intelbras'], ['SIRENA INTELBRAS',1,'Sirena Intelbras'], ['BATERIA 12.7',1,'Batería 12.7'],
+              ['TRANSFORMADOR',1,'Fuente de alimentación'], ['COMUNICADOR GPRS INTELBRAS',1,'Comunicador GPRS Intelbras']]
+};
+const TIPOS = { cableado:'Alarma cableada', intelbras:'Alarma Intelbras' };
+const ADICIONALES = [
+  {k:'mov',   t:'Sensor de movimiento', s:'—',               cab:['DETECTOR DE MOVIMIENTO NV500'], int:['SENSOR INHALAMBRICO INTELBRAS'], re:/movimiento|pir/},
+  {k:'mag',   t:'Sensor magnético',     s:'Puerta / ventana', cab:['CONTACTO MAGNETICO LIVIANO'],  int:['MAGNETICO INALAMBRICO INTELBRAS'], re:/magnet/},
+  {k:'foto',  t:'Fotocelda',            s:'—',               cab:['FOTOCELDAS'],                  int:['FOTOCELDAS'], re:/fotoc/},
+  {k:'vid',   t:'Sensor de vidrio',     s:'—',               cab:['ROMPIMIENTO DE VIDRIO'],       int:['ROMPEVIDRIO'], re:/vidrio|rompe/},
+  {k:'humo',  t:'Sensor de humo',       s:'—',               cab:['SENSOR DE HUMO'],              int:['SENSOR DE HUMO'], re:/humo/},
+  {k:'panf',  t:'Pánico',               s:'Fijo',            cab:['BOTON DE PANICO','FIJO'],      int:['BOTON DE PANICO INTELBRAS'], re:/panico.*fijo|fijo.*panico/},
+  {k:'pani',  t:'Pánico',               s:'Inalámbrico',     cab:['BOTON DE PANICO','INALAMBRICO'], int:['BOTON DE PANICO INTELBRAS'], re:/panico/},
+  {k:'cam',   t:'Cámara IP',            s:'F/DETECT',        cab:['CAMARA IP F/DETECT'],          int:['CAMARA IP F/DETECT'], re:/camara/}
+];
+function ubicarLinea(nombre, op){
+  for (let gi = 0; gi < CATALOGO.length; gi++) {
+    const ii = CATALOGO[gi].items.findIndex(it => it.n === nombre);
+    if (ii >= 0) return op ? claveEq(gi, ii, CATALOGO[gi].items[ii].op.indexOf(op)) : claveEq(gi, ii);
+  }
+  return null;
+}
+
+const S = { token:null, nombre:null, lista:[], actual:null, fotos:[], firmado:false };
+const $ = id => document.getElementById(id);
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function guardar(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} }
+function leer(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+
+function ir(id){
+  document.querySelectorAll('.pantalla').forEach(p => p.classList.toggle('activa', p.id === id));
+  window.scrollTo(0, 0);
+}
+function cargando(si, texto){ $('cargando-texto').textContent = texto || 'Cargando…'; $('cargando').classList.toggle('ver', !!si); }
+function aviso(id, msg){ const a = $(id); a.textContent = msg || ''; a.classList.toggle('ver', !!msg); }
+function mensajeError(e){ return (e && e.message) ? e.message : String(e); }
+
+function manejarError(e, idAviso){
+  cargando(false);
+  const m = mensajeError(e);
+  if (m.indexOf('SESION_VENCIDA') >= 0){ salir('Tu sesión terminó. Vuelve a entrar.'); return; }
+  aviso(idAviso, m);
+}
+
+function telefonoWa(t){
+  let d = String(t || '').replace(/\D/g, '');
+  if (d.length === 10 && d[0] === '3') d = '57' + d;
+  return d;
+}
+const esInstalacion = p => norm(p.tipo).indexOf('instal') === 0;
+
+/* ============================================================
+   Ingreso
+   ============================================================ */
+async function iniciarApp(){
+  if (MODO_DEMO) $('demo').style.display = 'block';
+  S.token = leer('vel_token'); S.nombre = leer('vel_nombre');
+  // Con sesión abierta: directo a la lista (una sola consulta)
+  if (S.token) { cargarLista(); }
+  // La lista de técnicos sale al instante con la última guardada y se actualiza por debajo
+  let guardados = [];
+  try { guardados = JSON.parse(leer('vel_tecnicos') || '[]'); } catch(e){}
+  if (guardados.length) pintarTecnicos(guardados);
+  try {
+    const tecnicos = await api('tec_listaTecnicos');
+    guardar('vel_tecnicos', JSON.stringify(tecnicos));
+    pintarTecnicos(tecnicos);
+  } catch(e){ if (!guardados.length) aviso('l-error', 'No se pudo cargar la lista de técnicos: ' + mensajeError(e)); }
+}
+
+function pintarTecnicos(tecnicos){
+  const actual = $('l-nombre').value || S.nombre;
+  $('l-nombre').innerHTML = '<option value="">Escoge tu nombre</option>' +
+    tecnicos.map(n => '<option>' + esc(n) + '</option>').join('');
+  if (actual && tecnicos.indexOf(actual) >= 0) $('l-nombre').value = actual;
+}
+
+async function entrar(){
+  aviso('l-error');
+  const n = $('l-nombre').value, pin = $('l-pin').value;
+  if (!n) return aviso('l-error', 'Escoge tu nombre.');
+  cargando(true, 'Entrando…');
+  try {
+    const r = await api('tec_login', n, pin);
+    S.token = r.token; S.nombre = r.nombre;
+    guardar('vel_token', r.token); guardar('vel_nombre', r.nombre);
+    $('l-pin').value = '';
+    if (r.pendientes) {            // el ingreso ya trae los pendientes
+      S.lista = r.pendientes; pintarLista(); ir('p-lista'); cargando(false);
+    } else {
+      await cargarLista();
+    }
+  } catch(e){ manejarError(e, 'l-error'); }
+}
+
+function salir(msg){
+  S.token = null; guardar('vel_token', null);
+  ir('p-login'); aviso('l-error', msg || '');
+}
+
+/* ============================================================
+   Lista
+   ============================================================ */
+async function cargarLista(){
+  cargando(true, 'Buscando tus pendientes…');
+  try {
+    S.lista = await api('tec_misPendientes', S.token);
+    pintarLista(); ir('p-lista');
+  } catch(e){ manejarError(e, 'l-error'); return; }
+  cargando(false);
+}
+
+function pintarLista(){
+  $('lista-nombre').textContent = 'Técnico: ' + S.nombre;
+  const inst = S.lista.filter(esInstalacion).length;
+  $('r-inst').textContent = inst;
+  $('r-serv').textContent = S.lista.length - inst;
+  $('r-urg').textContent = S.lista.filter(p => norm(p.prioridad) === 'urgente').length;
+
+  if (!S.lista.length){
+    $('lista').innerHTML = '<div class="vacio"><b style="font-size:40px;color:#F4F2EF">✓</b><p>No tienes pendientes asignados. Buen trabajo.</p></div>';
+    return;
+  }
+  $('lista').innerHTML = S.lista.map((p, i) => {
+    const pr = norm(p.prioridad);
+    return '<div class="tarjeta ' + (pr === 'urgente' ? 'urgente' : pr === 'alta' ? 'alta' : '') + '" data-i="' + i + '">' +
+      chipsHtml(p) +
+      '<h3>' + esc(p.cliente || 'Sin nombre') + '</h3>' +
+      '<div class="dato">' + esc(p.direccion || 'Sin dirección') + '</div>' +
+      '<div class="dato">' + esc(esInstalacion(p) ? (p.equipos ? p.equipos.split('\n').length + ' tipos de equipo' : 'Instalación nueva') : (p.novedad || '')) + '</div>' +
+      (p.fechaProgramada ? '<div class="dato">Programado: ' + esc(p.fechaProgramada) + '</div>' : '') +
+      '</div>';
+  }).join('');
+  document.querySelectorAll('.tarjeta').forEach(t => t.onclick = () => abrir(S.lista[+t.dataset.i]));
+}
+
+function chipsHtml(p){
+  const pr = norm(p.prioridad), sem = norm(p.semaforo);
+  let c = '<div class="chips">';
+  c += '<span class="chip ' + (esInstalacion(p) ? 'inst">Instalación' : 'serv">Servicio técnico') + '</span>';
+  if (pr === 'urgente') c += '<span class="chip urg">Urgente</span>';
+  else if (pr === 'alta') c += '<span class="chip alt">Prioridad alta</span>';
+  if (sem === 'vencido') c += '<span class="chip vencido">Vencido</span>';
+  else if (sem === 'por vencer') c += '<span class="chip porvencer">Por vencer</span>';
+  if (norm(p.estado) === 'en proceso') c += '<span class="chip">En proceso</span>';
+  c += '<span class="chip">' + esc(p.id) + '</span></div>';
+  return c;
+}
+
+/* ============================================================
+   Detalle y cierre
+   ============================================================ */
+function abrir(p){
+  S.actual = p; S.fotos = []; S.firmado = false;
+  const inst = esInstalacion(p);
+  $('d-id').textContent = p.id;
+  $('d-chips').innerHTML = chipsHtml(p);
+  $('d-cliente').textContent = p.cliente || 'Sin nombre';
+
+  const campos = [
+    ['Dirección', p.direccion], ['Teléfono', p.telefono], ['Abonado', p.abonado], ['Zona', p.zona],
+    ['Disponibilidad del cliente', p.disponibilidad], ['Fecha programada', p.fechaProgramada],
+    [inst ? 'Equipos a instalar' : 'Novedad reportada', inst ? p.equipos : p.novedad],
+    ['Historial', p.solucion]
+  ].filter(x => x[1]);
+  $('d-info').innerHTML = campos.map(x => '<div class="k">' + esc(x[0]) + '</div><div class="v">' + esc(x[1]) + '</div>').join('');
+
+  let acc = '';
+  if (p.telefono) acc += '<a href="tel:' + esc(String(p.telefono).replace(/\s/g, '')) + '">Llamar</a>';
+  if (p.direccion) acc += '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.direccion + ', Popayán') + '">Cómo llegar</a>';
+  $('d-acciones').innerHTML = acc;
+
+  $('d-iniciar-caja').style.display = norm(p.estado) === 'en proceso' ? 'none' : 'block';
+
+  // formulario
+  document.querySelector('input[name=resultado][value="Habilitado"]').checked = true; marcarOpcion();
+  $('a-cedula').value = ''; $('a-estab').value = p.cliente || ''; $('a-abonado').value = p.abonado || '';
+  document.querySelectorAll('input[name=modalidad]').forEach(i => i.checked = false); marcarOpcion();
+  $('eq-ref').style.display = p.equipos ? 'block' : 'none';
+  $('eq-ref').textContent = p.equipos ? 'Según el estudio de seguridad:\n' + p.equipos : '';
+  S.eq = {}; pintarEquipos();
+  S.kit = { on: inst, familia: '', panel: '' };
+  S.adic = {}; S.otros = [{ nombre:'', cant:'' }];
+  precargarAdicionales(p.equipos);
+  pintarKit(); pintarAdicionales();
+  S.zonas = [{}]; pintarFilas('zonas');
+  S.encargados = [{}]; pintarFilas('encargados');
+  $('f-tel').value = '';
+  $('f-trabajo-label').textContent = inst ? 'Trabajo realizado' : 'Solución';
+  $('f-trabajo').placeholder = inst ? 'Ej.: Instalación del panel, sensores y cámara. Prueba con la Central OK.' : 'Qué encontraste y qué hiciste para solucionarlo';
+  $('f-trabajo').value = ''; $('f-obs').value = '';
+  $('f-recibe').value = ''; $('f-doc').value = '';
+  $('f-correo').value = p.correo || '';
+  aviso('f-error');
+  pintarFotos();
+  ir('p-detalle');
+  prepararFirma();   // se prepara cuando la pantalla ya es visible
+}
+
+function marcarOpcion(){
+  document.querySelectorAll('#f-resultado label, #a-modalidad label').forEach(l => l.classList.toggle('sel', l.querySelector('input').checked));
+}
+
+/* ---------- Equipos ---------- */
+function claveEq(g, i, op){ return g + '|' + i + (op != null ? '|' + op : ''); }
+function pintarEquipos(){
+  $('eq-lista').innerHTML = CATALOGO.map((g, gi) => {
+    let filas = '';
+    g.items.forEach((it, ii) => {
+      if (it.op) {
+        filas += '<div class="tit-op">' + esc(it.n) + '</div>';
+        it.op.forEach((o, oi) => { filas += filaEq(claveEq(gi, ii, oi), o, true); });
+      } else if (it.txt) {
+        const k = claveEq(gi, ii);
+        filas += '<div class="eqrow"><span class="nom">' + esc(it.n) + '</span><input class="txt" data-txt="' + k + '" inputmode="tel" placeholder="Número" value="' + esc(S.eq[k] || '') + '"></div>';
+      } else {
+        filas += filaEq(claveEq(gi, ii), it.n, false);
+      }
+    });
+    return '<details class="grupo" data-g="' + gi + '"><summary><span>' + esc(g.grupo) + '</span><span class="n cero" id="eqn-' + gi + '">0</span></summary>' + filas + '</details>';
+  }).join('');
+  document.querySelectorAll('#eq-lista .step button').forEach(b => b.onclick = () => {
+    const inp = b.parentNode.querySelector('input');
+    const v = Math.max(0, (parseFloat(inp.value) || 0) + (b.dataset.d === '+' ? 1 : -1));
+    inp.value = v ? v : ''; S.eq[inp.dataset.k] = inp.value; contarEquipos();
+  });
+  document.querySelectorAll('#eq-lista .step input').forEach(inp => inp.oninput = () => { S.eq[inp.dataset.k] = inp.value.replace(/[^\d.,]/g, ''); contarEquipos(); });
+  document.querySelectorAll('#eq-lista input[data-txt]').forEach(inp => inp.oninput = () => { S.eq[inp.dataset.txt] = inp.value; contarEquipos(); });
+  contarEquipos();
+}
+function filaEq(k, nombre, sub){
+  return '<div class="eqrow' + (sub ? ' sub' : '') + '"><span class="nom">' + esc(nombre) + '</span><div class="step">' +
+    '<button type="button" data-d="-" aria-label="Menos">−</button><input data-k="' + k + '" inputmode="decimal" value="' + esc(S.eq[k] || '') + '">' +
+    '<button type="button" data-d="+" aria-label="Más">+</button></div></div>';
+}
+function contarEquipos(){
+  const t = Object.keys(S.eq).filter(k => S.eq[k] && S.eq[k] !== '0').length;
+  const et = $('eqn-total'); if (et) { et.textContent = t; et.classList.toggle('cero', !t); }
+  CATALOGO.forEach((g, gi) => {
+    const n = Object.keys(S.eq).filter(k => k.split('|')[0] == gi && S.eq[k] && S.eq[k] !== '0').length;
+    const el = $('eqn-' + gi); if (el) { el.textContent = n; el.classList.toggle('cero', !n); }
+  });
+}
+function pintarKit(){
+  $('kit-on').checked = !!S.kit.on;
+  const fam = S.kit.familia;
+  if (!S.kit.on) { $('kit-tipo').innerHTML = ''; $('kit-items').innerHTML = ''; $('kit-panel').innerHTML = ''; return; }
+  $('kit-tipo').innerHTML = '<div class="lbl">Tipo de alarma</div>' + Object.keys(TIPOS).map(f =>
+    '<button type="button" data-tipo="' + f + '" class="' + (fam === f ? 'sel' : '') + '">' + TIPOS[f] + '</button>').join('');
+  $('kit-items').innerHTML = fam
+    ? '<li>Panel de control' + (fam === 'intelbras' ? ' Intelbras' : '') + '</li>' + KIT[fam].map(x => '<li>' + esc(x[2]) + '</li>').join('')
+    : '<li style="list-style:none;margin-left:-20px">Escoge el tipo de alarma para ver el kit.</li>';
+  $('kit-panel').innerHTML = fam
+    ? '<div class="lbl">' + (fam === 'intelbras' ? 'Modelo del panel' : 'Zonas del panel') + ' (opcional)</div>' +
+      PANELES[fam].map(o => '<button type="button" data-o="' + esc(o) + '" class="' + (S.kit.panel === o ? 'sel' : '') + '">' + esc(o.toLowerCase()) + '</button>').join('')
+    : '';
+  document.querySelectorAll('#kit-tipo button').forEach(x => x.onclick = () => { S.kit.familia = x.dataset.tipo; S.kit.panel = ''; pintarKit(); });
+  document.querySelectorAll('#kit-panel button').forEach(x => x.onclick = () => { S.kit.panel = S.kit.panel === x.dataset.o ? '' : x.dataset.o; pintarKit(); });
+}
+function precargarAdicionales(texto){
+  String(texto || '').split(/\n|;/).forEach(l => {
+    const m = l.match(/(\d+)\s*[×x*]\s*(.+)/i); if (!m) return;
+    const n = norm(m[2]);
+    const a = ADICIONALES.find(x => x.re.test(n));
+    if (a) S.adic[a.k] = (S.adic[a.k] || 0) + Number(m[1]);
+  });
+}
+function pintarAdicionales(){
+  $('adicionales').innerHTML = ADICIONALES.map(a =>
+    '<div class="disp"><div><div class="t">' + esc(a.t) + '</div><div class="s">' + esc(a.s) + '</div></div><div class="step">' +
+    '<button type="button" data-a="' + a.k + '" data-d="-" aria-label="Menos">−</button><input data-a="' + a.k + '" inputmode="numeric" value="' + (S.adic[a.k] || 0) + '">' +
+    '<button type="button" data-a="' + a.k + '" data-d="+" aria-label="Más">+</button></div></div>').join('') +
+    S.otros.map((o, i) =>
+    '<div class="disp"><input class="otro" data-otro="' + i + '" placeholder="Otro dispositivo (escribe cuál)" value="' + esc(o.nombre) + '"><div class="step">' +
+    '<button type="button" data-oi="' + i + '" data-d="-" aria-label="Menos">−</button><input data-oc="' + i + '" inputmode="numeric" value="' + (o.cant || 0) + '">' +
+    '<button type="button" data-oi="' + i + '" data-d="+" aria-label="Más">+</button></div></div>').join('');
+  document.querySelectorAll('#adicionales button[data-a]').forEach(b => b.onclick = () => {
+    S.adic[b.dataset.a] = Math.max(0, (S.adic[b.dataset.a] || 0) + (b.dataset.d === '+' ? 1 : -1)); pintarAdicionales();
+  });
+  document.querySelectorAll('#adicionales input[data-a]').forEach(i => i.oninput = () => { S.adic[i.dataset.a] = parseInt(i.value, 10) || 0; });
+  document.querySelectorAll('#adicionales button[data-oi]').forEach(b => b.onclick = () => {
+    const o = S.otros[+b.dataset.oi]; o.cant = Math.max(0, (parseInt(o.cant, 10) || 0) + (b.dataset.d === '+' ? 1 : -1)); pintarAdicionales();
+  });
+  document.querySelectorAll('#adicionales input[data-oc]').forEach(i => i.oninput = () => { S.otros[+i.dataset.oc].cant = parseInt(i.value, 10) || 0; });
+  document.querySelectorAll('#adicionales input[data-otro]').forEach(i => i.oninput = () => { S.otros[+i.dataset.otro].nombre = i.value; });
+}
+
+/** Lista completa del formato, con cantidades, para el PDF; y resumen para la hoja. */
+function recogerEquipos(){
+  const items = [], resumen = [];
+  const num = v => String(v || '').trim();
+  // Suma: lo marcado en la lista + kit básico + dispositivos adicionales
+  const total = {};
+  Object.keys(S.eq).forEach(k => { const v = parseFloat(String(S.eq[k]).replace(',', '.')); if (v) total[k] = v; });
+  const sumar = (k, n) => { if (k && n) total[k] = (total[k] || 0) + n; };
+  const fam = S.kit.familia || 'cableado';
+  if (S.kit.on && S.kit.familia) {
+    // El panel del kit: en sus zonas si las marcó, si no en la línea PANEL
+    const lineaPanel = fam === 'intelbras' ? 'PANEL INTELBRAS' : 'PANEL';
+    sumar(S.kit.panel ? ubicarLinea(lineaPanel, S.kit.panel) : ubicarLinea(lineaPanel), 1);
+    KIT[fam].forEach(x => sumar(ubicarLinea(x[0], x[3]), x[1]));
+  }
+  ADICIONALES.forEach(a => { const n = S.adic[a.k] || 0; const ref = fam === 'intelbras' ? a.int : a.cab; sumar(ubicarLinea(ref[0], ref[1]), n); });
+  const S_eq = {}; Object.keys(total).forEach(k => S_eq[k] = String(total[k]));
+  CATALOGO.forEach((g, gi) => g.items.forEach((it, ii) => {
+    if (it.op) {
+      const base = parseFloat(S_eq[claveEq(gi, ii)]) || 0;
+      let total = base;
+      if (base) resumen.push(base + ' × ' + it.n);
+      const partes = it.op.map((o, oi) => { const c = num(S_eq[claveEq(gi, ii, oi)]); if (c) { total += parseFloat(c.replace(',', '.')) || 0; resumen.push(c + ' × ' + it.n + ' ' + o); } return o + ' ' + (c ? '[' + c + ']' : '___'); });
+      items.push({col:g.col, grupo:g.grupo, texto:(it.n === 'EMT' || it.n === 'GRABADOR' ? '' : it.n + ': ') + partes.join('   '), cant: total ? String(total) : ''});
+    } else if (it.txt) {
+      const t = num(S.eq[claveEq(gi, ii)]);
+      if (t) resumen.push(it.n + ': ' + t);
+      items.push({col:g.col, grupo:g.grupo, texto:it.n + (t ? ': ' + t : ''), cant: t ? '1' : '', detalle: t});
+    } else {
+      const c = num(S_eq[claveEq(gi, ii)]);
+      if (c) resumen.push(c + ' × ' + it.n);
+      items.push({col:g.col, grupo:g.grupo, texto:it.n, cant:c});
+    }
+  }));
+  S.otros.filter(o => o.nombre && (parseInt(o.cant, 10) || 0) > 0).forEach(o => {
+    items.push({col:'B', grupo:'OTROS DISPOSITIVOS', texto:o.nombre.toUpperCase(), cant:String(o.cant)});
+    resumen.push(o.cant + ' × ' + o.nombre);
+  });
+  return { items, resumen: resumen.join('\n') };
+}
+
+/* ---------- Zonas y encargados ---------- */
+const CAMPOS = {
+  zonas: [['ubicacion','Ubicación de la zona'],['zona','N.º zona','numeric'],['particion','Partición'],['ingresa','Ingresa']],
+  encargados: [['nombre','Nombre del usuario'],['nacimiento','Fecha nacimiento'],['celular','Celular','tel'],['correo','Correo','email'],['ingresa','Ingresa']]
+};
+function pintarFilas(tipo){
+  const lista = S[tipo], cls = tipo === 'zonas' ? 'zona' : 'enc';
+  $(tipo).innerHTML = lista.map((f, i) => '<div class="fila-tabla ' + cls + '">' +
+    CAMPOS[tipo].map(c => '<input data-t="' + tipo + '" data-i="' + i + '" data-c="' + c[0] + '" placeholder="' + c[1] + '"' +
+      (c[2] ? ' inputmode="' + c[2] + '"' : '') + ' value="' + esc(f[c[0]] || '') + '"' +
+      (tipo === 'encargados' && c[0] === 'nombre' ? ' style="grid-column:1/-1"' : '') + '>').join('') +
+    (lista.length > 1 ? '<div class="quitar"><button class="btn-texto" type="button" data-quitar="' + tipo + '" data-i="' + i + '">Quitar</button></div>' : '') +
+    '</div>').join('');
+  document.querySelectorAll('#' + tipo + ' input').forEach(inp => inp.oninput = () => { S[inp.dataset.t][+inp.dataset.i][inp.dataset.c] = inp.value; });
+  document.querySelectorAll('#' + tipo + ' [data-quitar]').forEach(b => b.onclick = () => { S[tipo].splice(+b.dataset.i, 1); pintarFilas(tipo); });
+}
+
+async function iniciarVisita(){
+  cargando(true, 'Actualizando…');
+  try {
+    await api('tec_iniciar', S.token, S.actual.id);
+    S.actual.estado = 'En proceso';
+    $('d-iniciar-caja').style.display = 'none';
+    $('d-chips').innerHTML = chipsHtml(S.actual);
+  } catch(e){ manejarError(e, 'f-error'); return; }
+  cargando(false);
+}
+
+/* ---------- Fotos (se reducen antes de enviarlas) ---------- */
+function pintarFotos(){
+  let h = S.fotos.map((u, i) => '<div class="foto"><img src="' + u + '" alt="Foto ' + (i+1) + '"><button data-i="' + i + '" aria-label="Quitar foto">×</button></div>').join('');
+  if (S.fotos.length < 6) h += '<div class="agregar-foto" id="b-agregar-foto"><b>+</b>Tomar foto</div>';
+  $('f-fotos').innerHTML = h;
+  document.querySelectorAll('.foto button').forEach(b => b.onclick = () => { S.fotos.splice(+b.dataset.i, 1); pintarFotos(); });
+  const ag = $('b-agregar-foto'); if (ag) ag.onclick = () => $('f-foto-input').click();
+}
+
+function reducirImagen(file){
+  return new Promise((ok, mal) => {
+    const lector = new FileReader();
+    lector.onerror = () => mal(new Error('No se pudo leer la foto.'));
+    lector.onload = () => {
+      const img = new Image();
+      img.onerror = () => mal(new Error('No se pudo abrir la foto.'));
+      img.onload = () => {
+        const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        ok(c.toDataURL('image/jpeg', 0.72));
+      };
+      img.src = lector.result;
+    };
+    lector.readAsDataURL(file);
+  });
+}
+
+/* ---------- Firma ---------- */
+const firma = { ctx:null, dibujando:false, listo:false };
+function prepararFirma(){
+  const c = $('firma'), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#14151A';
+  firma.ctx = ctx; S.firmado = false; $('firma-hint').style.display = 'block';
+  if (firma.listo) return;
+  firma.listo = true;
+  const pos = e => { const b = c.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+  c.addEventListener('pointerdown', e => { e.preventDefault(); c.setPointerCapture(e.pointerId); firma.dibujando = true; const p = pos(e); firma.ctx.beginPath(); firma.ctx.moveTo(p.x, p.y); });
+  c.addEventListener('pointermove', e => { if (!firma.dibujando) return; e.preventDefault(); const p = pos(e); firma.ctx.lineTo(p.x, p.y); firma.ctx.stroke(); S.firmado = true; $('firma-hint').style.display = 'none'; });
+  const fin = () => { firma.dibujando = false; };
+  c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin); c.addEventListener('pointerleave', fin);
+}
+function firmaComoImagen(){
+  // fondo blanco para que se vea bien en el PDF
+  const c = $('firma'), t = document.createElement('canvas');
+  t.width = c.width; t.height = c.height;
+  const x = t.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, t.width, t.height); x.drawImage(c, 0, 0);
+  return t.toDataURL('image/png');
+}
+
+/* ---------- Guardar y enviar ---------- */
+async function cerrar(){
+  aviso('f-error');
+  const p = S.actual, inst = esInstalacion(p);
+  const d = {
+    id: p.id,
+    resultado: document.querySelector('input[name=resultado]:checked').value,
+    equipos: '',
+    trabajo: $('f-trabajo').value.trim(),
+    observaciones: $('f-obs').value.trim(),
+    recibeNombre: $('f-recibe').value.trim(),
+    recibeDocumento: $('f-doc').value.trim(),
+    correo: $('f-correo').value.trim(),
+    fotos: S.fotos.slice()
+  };
+  const eq = recogerEquipos();
+  d.equipos = eq.resumen;
+  const mod = document.querySelector('input[name=modalidad]:checked');
+  d.acta = {
+    cedula: $('a-cedula').value.trim(), establecimiento: $('a-estab').value.trim(), abonado: $('a-abonado').value.trim(),
+    modalidad: mod ? mod.value : '', items: eq.items, recibeTelefono: $('f-tel').value.trim(),
+    zonas: S.zonas.filter(z => z.ubicacion || z.zona), encargados: S.encargados.filter(u => u.nombre)
+  };
+  const faltan = [];
+  if (S.kit.on && !S.kit.familia) faltan.push('el tipo de alarma del kit');
+  if (inst && !eq.resumen) faltan.push('los equipos entregados');
+  if (!d.trabajo) faltan.push(inst ? 'el trabajo realizado' : 'la solución');
+  if (!d.fotos.length) faltan.push('al menos una foto');
+  if (!d.recibeNombre) faltan.push('el nombre de quien recibe');
+  if (!S.firmado) faltan.push('la firma del cliente');
+  if (faltan.length) return aviso('f-error', 'Falta: ' + faltan.join(', ') + '.');
+  if (d.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.correo)) return aviso('f-error', 'Revisa el correo del cliente.');
+  d.firma = firmaComoImagen();
+
+  $('b-cerrar').disabled = true;
+  cargando(true, 'Generando el acta y enviándola…\nNo cierres la app.');
+  try {
+    const r = await api('tec_cerrar', S.token, d);
+    mostrarExito(r);
+  } catch(e){ manejarError(e, 'f-error'); }
+  $('b-cerrar').disabled = false;
+  cargando(false);
+}
+
+function mostrarExito(r){
+  $('e-titulo').textContent = r.resultado === 'Habilitado' ? 'Visita cerrada' : 'Quedó registrado como pendiente';
+  let t = 'El acta ' + r.id + ' quedó guardada. ';
+  if (r.enviado) t += 'Se envió al correo ' + r.correo + '.';
+  else if (r.errorCorreo) t += 'No se pudo enviar por correo: ' + r.errorCorreo;
+  else t += 'El cliente no tiene correo: envíasela por WhatsApp.';
+  $('e-texto').textContent = t;
+  $('e-pdf').href = r.url;
+
+  const tel = telefonoWa(r.telefono);
+  const msg = 'Hola, ' + (r.cliente || '') + '. Le compartimos el acta ' + (r.esInstalacion ? 'de la instalación' : 'del servicio técnico') +
+    ' realizado hoy por Seguridad Velsegc (' + r.id + '): ' + r.url + '\nCualquier novedad, la Central de monitoreo está al 320 710 9158.';
+  $('e-wa').href = 'https://wa.me/' + tel + '?text=' + encodeURIComponent(msg);
+  $('e-wa').style.display = tel ? 'block' : 'none';
+  ir('p-exito');
+}
+
+/* ============================================================
+   Eventos
+   ============================================================ */
+$('l-entrar').onclick = entrar;
+$('l-pin').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
+$('b-salir').onclick = () => salir();
+$('b-actualizar').onclick = cargarLista;
+$('b-volver').onclick = () => { pintarLista(); ir('p-lista'); };
+$('b-iniciar').onclick = iniciarVisita;
+$('b-borrar-firma').onclick = prepararFirma;
+$('b-cerrar').onclick = cerrar;
+$('e-volver').onclick = cargarLista;
+document.querySelectorAll('#f-resultado input, #a-modalidad input').forEach(i => i.onchange = marcarOpcion);
+$('kit-on').onchange = () => { S.kit.on = $('kit-on').checked; pintarKit(); };
+$('b-otro').onclick = () => { S.otros.push({ nombre:'', cant:'' }); pintarAdicionales(); };
+$('b-zona').onclick = () => { S.zonas.push({}); pintarFilas('zonas'); };
+$('b-encargado').onclick = () => { S.encargados.push({}); pintarFilas('encargados'); };
+$('f-foto-input').onchange = async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  cargando(true, 'Preparando la foto…');
+  try { S.fotos.push(await reducirImagen(f)); pintarFotos(); }
+  catch(err){ aviso('f-error', mensajeError(err)); }
+  cargando(false);
+};
+window.addEventListener('resize', () => { if ($('p-detalle').classList.contains('activa') && !S.firmado) prepararFirma(); });
+
+// Se actualiza sola: cada minuto con la lista abierta, y al volver a abrir la app
+function refrescarSolo(){
+  if (!S.token || !$('p-lista').classList.contains('activa')) return;
+  api('tec_misPendientes', S.token).then(l => { S.lista = l; pintarLista(); }).catch(() => {});
+}
+setInterval(refrescarSolo, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refrescarSolo(); });
+
+iniciarApp();
+</script>
+</body>
+</html>
